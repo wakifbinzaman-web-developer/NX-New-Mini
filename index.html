@@ -495,85 +495,141 @@
       console.warn("TonConnect init note:", e);
     }
 
-    // ================= PERSISTENT STATE (CLOUD + LOCAL) =================
-    const STORAGE_KEY = `nx_state_${currentUser.id}`;
-    let state = {
-      balance: 0,
-      tasksDone: 0,
-      miningStart: null, // timestamp in ms
-      claimedAdIds: [],
-      verifyingAdIds: {}, // adId -> timestamp when link was opened
-      readyAdIds: []      // adIds that passed 10s verification
-    };
+    
+// ================= PERSISTENT STATE (CLOUD + LOCAL) =================
 
-    function loadLocalState() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          state = { ...state, ...parsed };
-        }
-      } catch (e) {}
+const STORAGE_KEY = `nx_state_${currentUser.id}`;
+
+let state = {
+  balance: 0,
+  tasksDone: 0,
+  miningStart: null,
+  claimedAdIds: [],
+  verifyingAdIds: {},
+  readyAdIds: []
+};
+
+function loadLocalState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      state = { ...state, ...parsed };
+    }
+  } catch (e) {
+    console.warn("Local state load failed:", e);
+  }
+}
+
+function saveLocalState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    console.warn("Local state save failed:", e);
+  }
+}
+
+async function syncUserDatabase() {
+  loadLocalState();
+  updateUI();
+
+  try {
+    const { data, error } = await db
+      .from('users')
+      .select('*')
+      .eq('tg_id', currentUser.id)
+      .maybeSingle();
+
+    // Never create or overwrite data when database read fails
+    if (error) {
+      console.error("Database fetch failed:", error);
+      return;
     }
 
-    function saveLocalState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
-    }
+    if (data) {
+      // Cloud database is the source of truth
+      state.balance = Number(data.balance || 0);
+      state.tasksDone = Number(data.tasks_done || 0);
+      state.miningStart = data.mining_start
+        ? new Date(data.mining_start).getTime()
+        : null;
 
-    async function syncUserDatabase() {
-      loadLocalState();
-      updateUI();
-
-      try {
-        const { data, error } = await db
-          .from('users')
-          .select('*')
-          .eq('tg_id', currentUser.id)
-          .maybeSingle();
-
-        if (data) {
-          // Use whichever has higher balance/progress so nothing is lost
-          state.balance = Math.max(state.balance, Number(data.balance || 0));
-          state.tasksDone = Math.max(state.tasksDone, Number(data.tasks_done || 0));
-          if (data.mining_start && !state.miningStart) {
-            state.miningStart = new Date(data.mining_start).getTime();
-          }
-          saveLocalState();
-          updateUI();
-        } else {
-          await db.from('users').upsert({
-            tg_id: currentUser.id,
-            username: currentUser.username,
-            full_name: currentUser.fullName,
-            balance: state.balance,
-            tasks_done: state.tasksDone,
-            mining_start: state.miningStart ? new Date(state.miningStart).toISOString() : null
-          });
-        }
-      } catch (err) {
-        console.warn("Supabase sync fallback active:", err);
-      }
-    }
-
-    async function persistStateToCloud() {
       saveLocalState();
-      try {
-        await db.from('users').upsert({
-          tg_id: currentUser.id,
-          username: currentUser.username,
-          full_name: currentUser.fullName,
-          balance: state.balance,
-          tasks_done: state.tasksDone,
-          mining_start: state.miningStart ? new Date(state.miningStart).toISOString() : null
-        });
-      } catch (e) {}
+      updateUI();
+      return;
     }
+
+    // New user: create a database record
+    const { error: insertError } = await db
+      .from('users')
+      .insert({
+        tg_id: currentUser.id,
+        username: currentUser.username,
+        full_name: currentUser.fullName,
+        balance: state.balance,
+        tasks_done: state.tasksDone,
+        mining_start: state.miningStart
+          ? new Date(state.miningStart).toISOString()
+          : null
+      });
+
+    if (insertError) {
+      console.error("New user creation failed:", insertError);
+      return;
+    }
+
+    saveLocalState();
+    updateUI();
+
+  } catch (err) {
+    console.error("Cloud sync failed:", err);
+  }
+}
+
+async function persistStateToCloud() {
+  saveLocalState();
+
+  try {
+    const { data, error } = await db
+      .from('users')
+      .update({
+        username: currentUser.username,
+        full_name: currentUser.fullName,
+        balance: state.balance,
+        tasks_done: state.tasksDone,
+        mining_start: state.miningStart
+          ? new Date(state.miningStart).toISOString()
+          : null
+      })
+      .eq('tg_id', currentUser.id)
+      .select('tg_id')
+      .maybeSingle();
+
+    if (error) {
+      console.error("Cloud save failed:", error);
+      return false;
+    }
+
+    if (!data) {
+      console.error("User record not found. Cloud save skipped.");
+      return false;
+    }
+
+    console.log("NX account successfully synced!");
+    return true;
+
+  } catch (err) {
+    console.error("Cloud save error:", err);
+    return false;
+  }
+}
+
+    
+      
 
     // ================= 24H CHRONOMETER MINING =================
     const SESSION_MS = 24 * 60 * 60 * 1000;
-    const RATE_PER_HOUR = 1.0;
+    const RATE_PER_HOUR = 6.0;
 
     setInterval(() => {
       const btn = document.getElementById('mining-btn');
