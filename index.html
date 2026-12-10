@@ -605,10 +605,11 @@ state.claimedAdIds = (data.claimed_ad_ids || []).map(Number);
         mining_start: state.miningStart
       
           ? new Date(state.miningStart).toISOString()
+          : null,
           verifying_ad_ids: {},
 ready_ad_ids: [],
 claimed_ad_ids: []
-          : null
+          
       });
 
     if (insertError) {
@@ -637,10 +638,11 @@ async function persistStateToCloud() {
         tasks_done: state.tasksDone,
         mining_start: state.miningStart
           ? new Date(state.miningStart).toISOString()
+          :null,
           verifying_ad_ids: state.verifyingAdIds,
 ready_ad_ids: state.readyAdIds,
 claimed_ad_ids: state.claimedAdIds
-          : null
+          
       })
       .eq('tg_id', currentUser.id)
       .select('tg_id')
