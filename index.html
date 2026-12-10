@@ -585,7 +585,9 @@ async function syncUserDatabase() {
       state.miningStart = data.mining_start
         ? new Date(data.mining_start).getTime()
         : null;
-
+state.verifyingAdIds = data.verifying_ad_ids || {};
+state.readyAdIds = (data.ready_ad_ids || []).map(Number);
+state.claimedAdIds = (data.claimed_ad_ids || []).map(Number);
       saveLocalState();
       updateUI();
       return;
@@ -601,7 +603,11 @@ async function syncUserDatabase() {
         balance: state.balance,
         tasks_done: state.tasksDone,
         mining_start: state.miningStart
+      
           ? new Date(state.miningStart).toISOString()
+          verifying_ad_ids: {},
+ready_ad_ids: [],
+claimed_ad_ids: []
           : null
       });
 
@@ -631,6 +637,9 @@ async function persistStateToCloud() {
         tasks_done: state.tasksDone,
         mining_start: state.miningStart
           ? new Date(state.miningStart).toISOString()
+          verifying_ad_ids: state.verifyingAdIds,
+ready_ad_ids: state.readyAdIds,
+claimed_ad_ids: state.claimedAdIds
           : null
       })
       .eq('tg_id', currentUser.id)
@@ -755,9 +764,10 @@ async function persistStateToCloud() {
         }
       }
       if (updated) {
-        saveLocalState();
-        renderPromotedTasks();
-      } else if (Object.keys(state.verifyingAdIds).length > 0) {
+  persistStateToCloud();
+  renderPromotedTasks();
+}
+  else if (Object.keys(state.verifyingAdIds).length > 0) {
         renderPromotedTasks();
       }
     }, 1000);
