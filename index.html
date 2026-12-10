@@ -335,6 +335,30 @@
       </div>
     </section>
 
+    <!-- ================= TAB 5: MINING ================= -->
+    <section id="tab-mining" class="tab-content space-y-4">
+      <div>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-blue-400">NX Mining</p>
+        <h2 class="text-xl font-extrabold text-white">Mining Upgrade</h2>
+        <p class="text-xs text-slate-400">Your mining level and speed</p>
+      </div>
+
+      <div class="nx-hero rounded-2xl p-5 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-bold text-slate-300">CURRENT LEVEL</span>
+          <span class="px-2 py-1 rounded-lg bg-blue-500/20 border border-blue-400/30 text-xs font-bold text-cyan-300">LEVEL 1</span>
+        </div>
+
+        <p class="font-mono-num text-3xl font-extrabold text-cyan-300">144 NX</p>
+        <p class="text-xs text-slate-300">Daily Mining Speed</p>
+
+        <div class="border-t border-blue-400/20 pt-3 mt-3 flex justify-between text-xs">
+          <span class="text-slate-400">Wallet Hold Required</span>
+          <strong class="text-emerald-400">0 NX</strong>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- BOTTOM NAVIGATION -->
@@ -351,6 +375,14 @@
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
       <span class="text-[10px] font-semibold">Crew</span>
     </button>
+    
+    <button onclick="switchTab('mining', this)" class="nav-btn flex-1 py-2 rounded-xl flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 transition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M14 7l-3 3m0 0l-3-3m3 3V2m-7 9a9 9 0 1014 0"/>
+      </svg>
+      <span class="text-[10px] font-semibold">Mining</span>
+    </button>
+
     <button onclick="switchTab('profile', this)" class="nav-btn flex-1 py-2 rounded-xl flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 transition">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
       <span class="text-[10px] font-semibold">Profile</span>
