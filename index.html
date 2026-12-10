@@ -866,8 +866,8 @@ claimed_ad_ids: state.claimedAdIds
 
       // Start 10-second verification countdown
       state.verifyingAdIds[adId] = Date.now();
-      saveLocalState();
-      renderPromotedTasks();
+persistStateToCloud();
+renderPromotedTasks();
     }
 
     async function claimAdReward(adId) {
